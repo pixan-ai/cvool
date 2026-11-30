@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import type Anthropic from "@anthropic-ai/sdk";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { anthropic, MODEL } from "@/lib/anthropic";
+import { anthropic, MODEL, EFFORT_PARAM } from "@/lib/anthropic";
 import { guard, preflight } from "@/lib/guard";
 import { corsHeaders } from "@/lib/cors";
 
@@ -93,18 +92,16 @@ export async function POST(req: NextRequest) {
 
         const response = await anthropic.messages.stream({
           model: MODEL,
-          // Sonnet 5.5's tokenizer emits ~30% more tokens than 4.6, so
-          // the ~5.6K-token result JSON lands near ~7.3K — 12K keeps comfortable
-          // headroom so the stream never truncates mid-JSON (a silent failure
-          // that strands the UI; see CLAUDE.md operational constraints).
-          max_tokens: 12_000,
-          // Sonnet 5.5 thinks by default and rejects any non-default
-          // `temperature`/`top_p`/`top_k` with a 400. We keep the direct
-          // behavior (no thinking, full budget for the output JSON) with
-          // between_tools, its thinking-off setting — `disabled` is a 400 on
-          // this model — and omit temperature entirely. SDK 0.39 only types
-          // enabled/disabled, so the value goes through as-is with a cast.
-          thinking: { type: "between_tools" } as unknown as Anthropic.ThinkingConfigParam,
+          // The result JSON is ~7.3K tokens on Sonnet 5.5's tokenizer, and
+          // max_tokens also covers whatever the model thinks first (effort
+          // low keeps that small). 16K leaves headroom so the stream never
+          // truncates mid-JSON (a silent failure that strands the UI; see
+          // CLAUDE.md operational constraints).
+          max_tokens: 16_000,
+          // No thinking setting and no sampling parameters, which are model-specific
+          // and current models reject the wrong ones with a 400. The effort
+          // (CLAUDE_EFFORT, low by default) is accepted by all of them.
+          ...EFFORT_PARAM,
           system: [{ type: "text", text: PROMPT, cache_control: { type: "ephemeral" } }],
           messages: [{ role: "user", content: userMsg }],
         });

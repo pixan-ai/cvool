@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import type Anthropic from "@anthropic-ai/sdk";
-import { anthropic, MODEL } from "@/lib/anthropic";
+import { anthropic, MODEL, EFFORT_PARAM } from "@/lib/anthropic";
 import { guard, preflight } from "@/lib/guard";
 import { corsHeaders } from "@/lib/cors";
 
@@ -46,11 +45,12 @@ export async function POST(req: NextRequest) {
   try {
     const msg = await anthropic.messages.create({
       model: MODEL,
-      max_tokens: 8_000,
-      // Sonnet 5.5 thinks by default; PDF text extraction needs none of it,
-      // and thinking tokens would eat into max_tokens. between_tools is its
-      // thinking-off setting (`disabled` is a 400); SDK 0.39 needs the cast.
-      thinking: { type: "between_tools" } as unknown as Anthropic.ThinkingConfigParam,
+      // Covers the extracted text plus whatever the model thinks first (effort
+      // low keeps that small).
+      max_tokens: 10_000,
+      // No thinking setting: those are model-specific. The effort
+      // (CLAUDE_EFFORT, low by default) is accepted by every current model.
+      ...EFFORT_PARAM,
       messages: [
         {
           role: "user",

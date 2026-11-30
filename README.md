@@ -58,7 +58,8 @@ npm run dev
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `ANTHROPIC_API_KEY` | Yes | Your Anthropic API key |
-| `CLAUDE_MODEL` | No | Model to use (default: `claude-sonnet-5-5`) |
+| `CLAUDE_MODEL` | No | Model to use (default: `claude-sonnet-5-5`). Any current Claude model works: the routes send no model-specific setting |
+| `CLAUDE_EFFORT` | No | How much the model thinks before answering: `low` (default), `medium`, `high`, `xhigh` or `max`. More effort is slower; re-check that analyses finish within 300 s |
 
 ## Architecture
 
