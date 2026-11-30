@@ -25,21 +25,25 @@ Haiku 4.5 and Opus). Latency is output-bound (~7,300 tokens at ~55 t/s
 ≈ 130s), so prompt cache hits help cost but not speed — don't propose a
 model swap as a performance fix.
 
-Sonnet 5.5 specifics that must not regress:
-- It rejects any non-default `temperature`/`top_p`/`top_k` with a 400.
-  Both routes omit `temperature` entirely (was `temperature: 0` on 4.6).
-- It turns adaptive thinking ON by default, and `thinking: { type:
-  "disabled" }` is a 400 on this model (it was accepted on Sonnet 5). Both
-  routes pass `thinking: { type: "between_tools" }`, Sonnet 5.5's
-  thinking-off setting, to keep the direct behavior (no thinking, full
-  token budget for the output JSON). It only works at effort `high` or
-  below (the default) and takes no other field. SDK 0.39 types only
-  enabled/disabled, so the routes cast it. Don't remove it unless you
-  also raise `max_tokens` and re-test latency vs maxDuration.
-- Its tokenizer is the same as Sonnet 5's.
-- Its tokenizer emits ~30% more tokens than 4.6, so analyze's
-  `max_tokens` was raised 8000→12000 to keep the result JSON from
-  truncating mid-stream (the silent failure described below).
+The model is set in Vercel, not in code: `CLAUDE_MODEL` (default
+`claude-sonnet-5-5`) and `CLAUDE_EFFORT` (default `low`; one of low,
+medium, high, xhigh, max). Alfredo changes them there without a deploy of
+new code, so the routes must work on any current model. What must not
+regress:
+- No thinking setting in the routes. Thinking settings are per model:
+  `between_tools` exists only on Sonnet 5.5, `disabled` is a 400 on
+  Sonnet 5.5 and Opus 5.5. Sending one made every request fail the day
+  `CLAUDE_MODEL` named another model. The routes send
+  `output_config.effort` instead (`EFFORT_PARAM` in `src/lib/anthropic.ts`),
+  which every current model accepts; SDK 0.39 doesn't type `output_config`,
+  so it is spread in untyped.
+- No `temperature`/`top_p`/`top_k`: current models reject non-default
+  values with a 400.
+- Current models think by default, and those tokens count against
+  `max_tokens`. Low effort keeps them small; analyze's `max_tokens` is 16K
+  (the result JSON is ~7.3K) so the JSON never truncates mid-stream (the
+  silent failure described below). Raising the effort means more thinking:
+  re-test latency against maxDuration.
 
 ## Commands
 
@@ -188,7 +192,7 @@ The analyze.txt prompt contains cvool's principles:
 ### /api/analyze maxDuration must stay at 300s
 
 A real, end-to-end CV analysis with the current setup (Sonnet 5.5,
-max_tokens=12000, ~14KB system prompt with ephemeral cache, multi-KB CV
+max_tokens=16000, effort low, ~14KB system prompt with ephemeral cache, multi-KB CV
 input) realistically takes 60–130 seconds to fully stream the result
 JSON. The hard floor is well above 60s.
 
