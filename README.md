@@ -58,7 +58,7 @@ npm run dev
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `ANTHROPIC_API_KEY` | Yes | Your Anthropic API key |
-| `CLAUDE_MODEL` | No | Model to use (default: `claude-sonnet-5-5`) |
+| `CLAUDE_MODEL` | No | Leave unset: the default `claude-sonnet-5-5` is the only model that accepts the routes' `thinking: between_tools`; any other model fails every request with a 400 |
 
 ## Architecture
 

@@ -39,6 +39,13 @@ test("the home page names the model in all five languages", () => {
 
 // Every file the site serves or ships: src/ and public/, plus the README.
 // A fixed list missed the page metadata in src/app/layout.tsx once.
+// .env.example is what gets copied into Vercel: an old model there overrides
+// the default and every request fails (thinking: between_tools is Sonnet 5.5's).
+test(".env.example does not pin a model other than Sonnet 5.5", () => {
+  const pinned = read(".env.example").match(/^CLAUDE_MODEL=(.*)$/m);
+  assert.ok(!pinned || pinned[1] === "claude-sonnet-5-5", `CLAUDE_MODEL=${pinned?.[1]}`);
+});
+
 const shipped = (dir) =>
   readdirSync(new URL(`../${dir}`, import.meta.url), { recursive: true })
     .filter((file) => /\.(tsx?|json|txt|md)$/.test(file))
